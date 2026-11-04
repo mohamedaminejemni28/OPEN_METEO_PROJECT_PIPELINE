@@ -1,0 +1,44 @@
+version: 2
+
+unit_tests:
+  - name: afternoon_readings_are_not_a_complete_day
+    model: daily_average
+    given:
+      - input: ref('stg_weather_data')
+        rows:
+          - {id: 1, city: Tunis, weather_time_local: '2020-01-01 13:00:00', inserted_at_local: '2020-01-01 13:01:00', temperature: 28, wind_speed: 10}
+          - {id: 2, city: Tunis, weather_time_local: '2020-01-01 14:00:00', inserted_at_local: '2020-01-01 14:01:00', temperature: 29, wind_speed: 10}
+          - {id: 3, city: Tunis, weather_time_local: '2020-01-01 15:00:00', inserted_at_local: '2020-01-01 15:01:00', temperature: 30, wind_speed: 10}
+    expect:
+      rows:
+        - {city: Tunis, date: '2020-01-01', observation_count: 3, hours_with_readings: 3, coverage_percentage: 12.5, avg_temperature: 29, use_for_comparison: false, coverage_status: 'Insufficient coverage'}
+  - name: twenty_hours_spread_across_a_finished_day_are_eligible
+    model: daily_average
+    given:
+      - input: ref('stg_weather_data')
+        rows:
+          - {id: 1, city: Tunis, weather_time_local: '2020-01-02 00:00:00', inserted_at_local: '2020-01-02 00:01:00', temperature: 25, wind_speed: 10}
+          - {id: 2, city: Tunis, weather_time_local: '2020-01-02 01:00:00', inserted_at_local: '2020-01-02 01:01:00', temperature: 25, wind_speed: 10}
+          - {id: 3, city: Tunis, weather_time_local: '2020-01-02 02:00:00', inserted_at_local: '2020-01-02 02:01:00', temperature: 25, wind_speed: 10}
+          - {id: 4, city: Tunis, weather_time_local: '2020-01-02 03:00:00', inserted_at_local: '2020-01-02 03:01:00', temperature: 25, wind_speed: 10}
+          - {id: 5, city: Tunis, weather_time_local: '2020-01-02 04:00:00', inserted_at_local: '2020-01-02 04:01:00', temperature: 25, wind_speed: 10}
+          - {id: 6, city: Tunis, weather_time_local: '2020-01-02 05:00:00', inserted_at_local: '2020-01-02 05:01:00', temperature: 25, wind_speed: 10}
+          - {id: 7, city: Tunis, weather_time_local: '2020-01-02 06:00:00', inserted_at_local: '2020-01-02 06:01:00', temperature: 25, wind_speed: 10}
+          - {id: 8, city: Tunis, weather_time_local: '2020-01-02 07:00:00', inserted_at_local: '2020-01-02 07:01:00', temperature: 25, wind_speed: 10}
+          - {id: 9, city: Tunis, weather_time_local: '2020-01-02 08:00:00', inserted_at_local: '2020-01-02 08:01:00', temperature: 25, wind_speed: 10}
+          - {id: 10, city: Tunis, weather_time_local: '2020-01-02 09:00:00', inserted_at_local: '2020-01-02 09:01:00', temperature: 25, wind_speed: 10}
+          - {id: 11, city: Tunis, weather_time_local: '2020-01-02 10:00:00', inserted_at_local: '2020-01-02 10:01:00', temperature: 25, wind_speed: 10}
+          - {id: 12, city: Tunis, weather_time_local: '2020-01-02 11:00:00', inserted_at_local: '2020-01-02 11:01:00', temperature: 25, wind_speed: 10}
+          - {id: 13, city: Tunis, weather_time_local: '2020-01-02 12:00:00', inserted_at_local: '2020-01-02 12:01:00', temperature: 25, wind_speed: 10}
+          - {id: 14, city: Tunis, weather_time_local: '2020-01-02 13:00:00', inserted_at_local: '2020-01-02 13:01:00', temperature: 25, wind_speed: 10}
+          - {id: 15, city: Tunis, weather_time_local: '2020-01-02 14:00:00', inserted_at_local: '2020-01-02 14:01:00', temperature: 25, wind_speed: 10}
+          - {id: 16, city: Tunis, weather_time_local: '2020-01-02 15:00:00', inserted_at_local: '2020-01-02 15:01:00', temperature: 25, wind_speed: 10}
+          - {id: 17, city: Tunis, weather_time_local: '2020-01-02 16:00:00', inserted_at_local: '2020-01-02 16:01:00', temperature: 25, wind_speed: 10}
+          - {id: 18, city: Tunis, weather_time_local: '2020-01-02 17:00:00', inserted_at_local: '2020-01-02 17:01:00', temperature: 25, wind_speed: 10}
+          - {id: 19, city: Tunis, weather_time_local: '2020-01-02 18:00:00', inserted_at_local: '2020-01-02 18:01:00', temperature: 25, wind_speed: 10}
+          - {id: 20, city: Tunis, weather_time_local: '2020-01-02 19:00:00', inserted_at_local: '2020-01-02 19:01:00', temperature: 25, wind_speed: 10}
+    expect:
+      rows:
+        - {city: Tunis, date: '2020-01-02', observation_count: 20, hours_with_readings: 20, coverage_percentage: 83.33, avg_temperature: 25, use_for_comparison: true, coverage_status: 'Sufficient coverage'}
+
+

@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+logs/
+target/
+dbt_packages/
+.user.yml
+profiles.yml
+.venv/
+venv/
+.ipynb_checkpoints/
+*.pem
+*.key
+*.p8

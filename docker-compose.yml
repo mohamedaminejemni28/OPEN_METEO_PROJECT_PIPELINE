@@ -1,0 +1,68 @@
+services:
+  airflow:
+    image: apache/airflow:2.11.0-python3.11
+    # The data volume survives container replacement, but process IDs do not.
+    # Remove the old webserver PID before starting a fresh standalone instance.
+    command:
+      - bash
+      - -ec
+      - |
+        rm -f /opt/airflow/airflow-webserver.pid
+        exec airflow standalone
+    restart: unless-stopped
+    env_file:
+      - .env
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json, urllib.request; h = json.load(urllib.request.urlopen('http://localhost:8080/health', timeout=10)); assert h['metadatabase']['status'] == 'healthy' and h['scheduler']['status'] == 'healthy'"
+      interval: 30s
+      timeout: 15s
+      start_period: 120s
+      retries: 3
+
+    environment:
+      AIRFLOW_HOME: /opt/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      DBT_PROFILES_DIR: /home/airflow/.dbt
+      # dbt runs in its own DockerOperator image; do not install it here.
+      _PIP_ADDITIONAL_REQUIREMENTS: >-
+        apache-airflow==2.11.0 apache-airflow-providers-standard apache-airflow-providers-docker snowflake-connector-python requests
+
+    volumes:
+      - airflow-data:/opt/airflow
+      - /var/run/docker.sock:/var/run/docker.sock
+
+      - type: bind
+        source: ./dbt_core_dag.py
+        target: /opt/airflow/dags/dbt_core_dag.py
+        read_only: true
+
+      - type: bind
+        source: D:/Desktop/WEATHER-PROJECT
+        target: /opt/airflow/WEATHER-PROJECT
+
+      - type: bind
+        source: ${USERPROFILE}/.dbt
+        target: /home/airflow/.dbt
+        read_only: true
+
+      - type: bind
+        source: ./script
+        target: /opt/airflow/scripts
+        read_only: true
+
+volumes:
+  airflow-data:
+
+# DockerOperator starts dbt on this network; ensure Compose creates it.
+networks:
+  default:
+    name: ${DOCKER_NETWORK:-weather_network}
