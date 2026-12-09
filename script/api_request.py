@@ -1,5 +1,6 @@
 import requests
 
+
 def fetch_data(url):
     print("Fetching data from Open-Meteo API")
     try:

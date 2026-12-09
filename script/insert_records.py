@@ -1,11 +1,9 @@
 import os
+from getpass import getpass
 from urllib.parse import urlencode
 
 import snowflake.connector
 from api_request import fetch_data
-
-
-from getpass import getpass
 
 WEATHER_DESCRIPTIONS = {
     0: "Clear sky",
@@ -59,7 +57,6 @@ LOCATIONS = (
 # Function to connect to the Snowflake
 
 
-
 def connect_to_db():
     token = os.environ.get("SNOWFLAKE_TOKEN", "").strip()
 
@@ -78,6 +75,8 @@ def connect_to_db():
         database=os.environ.get("SNOWFLAKE_DATABASE", "WEATHER_DB"),
         schema=os.environ.get("SNOWFLAKE_SCHEMA", "RAW"),
     )
+
+
 # Function to create the table if it doesn't exist
 def create_table(conn):
     print("Creating table if it doesn't exist...")
@@ -107,6 +106,7 @@ def create_table(conn):
         print(f"Error creating table: {e}")
         raise
 
+
 # Function to insert a record into the database
 
 
@@ -119,7 +119,8 @@ def insert_record(conn, data, city):
         utc_offset_hours = data.get("utc_offset_seconds", 0) / 3600
 
         with conn.cursor() as cur:
-            cur.execute("""
+            cur.execute(
+                """
                 INSERT INTO WEATHER_DB.raw.RAW_WEATHER_DATA
                     (city, temperature, weather_description,
                      wind_speed, time, inserted_at, utc_offset)
@@ -134,18 +135,18 @@ def insert_record(conn, data, city):
                     WHERE city = %s
                       AND time = TO_TIMESTAMP_NTZ(%s)
                 )
-            """, (
-                city,
-                weather["temperature_2m"],
-                WEATHER_DESCRIPTIONS.get(
-                    weather_code, f"WMO code {weather_code}"
+            """,
+                (
+                    city,
+                    weather["temperature_2m"],
+                    WEATHER_DESCRIPTIONS.get(weather_code, f"WMO code {weather_code}"),
+                    weather["wind_speed_10m"],
+                    weather["time"],
+                    str(utc_offset_hours),
+                    city,
+                    weather["time"],
                 ),
-                weather["wind_speed_10m"],
-                weather["time"],
-                str(utc_offset_hours),
-                city,
-                weather["time"],
-            ))
+            )
 
         conn.commit()
         print(f"Weather data synchronized for {city}")
@@ -155,18 +156,21 @@ def insert_record(conn, data, city):
         print(f"Error inserting data into Snowflake: {e}")
         raise
 
+
 # Main function to orchestrate the database connection, table creation, data fetching and record insertion
 def main():
     try:
-        conn = connect_to_db()      # Connect to the database
-        create_table(conn)          # Create the table if it doesn't exist
+        conn = connect_to_db()  # Connect to the database
+        create_table(conn)  # Create the table if it doesn't exist
         for city, latitude, longitude in LOCATIONS:
-            query = urlencode({
-                "latitude": latitude,
-                "longitude": longitude,
-                "current": "temperature_2m,weather_code,wind_speed_10m",
-                "timezone": "auto",
-            })
+            query = urlencode(
+                {
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "current": "temperature_2m,weather_code,wind_speed_10m",
+                    "timezone": "auto",
+                }
+            )
             api_url = f"https://api.open-meteo.com/v1/forecast?{query}"
             data = fetch_data(api_url)
             insert_record(conn, data, city)
@@ -175,7 +179,7 @@ def main():
         raise
     finally:
         # Ensure that the database connection is closed after all operations are completed, even if an error occurs
-        if 'conn' in locals():
+        if "conn" in locals():
             conn.close()
             print("Database connection closed.")
 
