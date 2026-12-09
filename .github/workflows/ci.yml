@@ -1,0 +1,39 @@
+name: Open Meteo - CI
+
+on:
+  push:
+    branches:
+      - main
+      - feature/add-ci
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  python-checks:
+    name: Python Code Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ruff
+        run: pip install ruff
+
+      - name: Check Python syntax
+        run: python -m compileall -q script dbt_core_dag.py
+
+      - name: Run Ruff linting
+        run: ruff check script/ dbt_core_dag.py
+
+      - name: Check Ruff formatting
+        run: ruff format --check script/ dbt_core_dag.py
