@@ -34,6 +34,9 @@ jobs:
 
       - name: Run Ruff linting
         run: ruff check script/ dbt_core_dag.py
+      
+      - name: install dbt
+        run: pip install dbt-core dbt-snowflake    
 
       - name: Check Ruff formatting
         run: ruff format --check script/ dbt_core_dag.py
